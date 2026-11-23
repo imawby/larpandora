@@ -32,6 +32,7 @@
 
 #include "Api/PandoraApi.h"
 
+#include "larpandora/LArPandoraEventBuilding/LArPandoraPID/LArPandoraPIDData/PandoraPIDResult.h"
 #include "larpandoracontent/LArContent.h"
 #include "larpandoracontent/LArHelpers/LArPfoHelper.h"
 
@@ -83,6 +84,7 @@ namespace lar_pandora {
     m_inputSettings.m_useHitPredictions = pset.get<bool>("UseHitPredictions", false);
     m_outputSettings.m_shouldRunStitching = m_shouldRunStitching;
     m_outputSettings.m_shouldProduceSlices = pset.get<bool>("ShouldProduceSlices", true);
+    m_outputSettings.m_shouldProduceHitPIDs = pset.get<bool>("ShouldProduceHitPIDs", false);
     m_outputSettings.m_shouldProduceTestBeamInteractionVertices =
       pset.get<bool>("ShouldProduceTestBeamInteractionVertices", false);
     m_outputSettings.m_testBeamInteractionVerticesInstanceLabel = pset.get<std::string>(
@@ -109,6 +111,12 @@ namespace lar_pandora {
         produces<art::Assns<recob::PFParticle, recob::Vertex>>(instanceName);
         produces<art::Assns<recob::SpacePoint, recob::Hit>>(instanceName);
         produces<art::Assns<recob::Cluster, recob::Hit>>(instanceName);
+
+        if (m_outputSettings.m_shouldProduceHitPIDs)
+        {
+          produces<std::vector<pandorapid::PandoraPIDResult>>(instanceName);        
+          produces<art::Assns<recob::Hit, pandorapid::PandoraPIDResult>>(instanceName);
+        }
 
         if (m_outputSettings.m_shouldProduceTestBeamInteractionVertices) {
           // ATTN: Test beam interaction vertex instance label appended to current instance name to preserve unique label in multiple instance case

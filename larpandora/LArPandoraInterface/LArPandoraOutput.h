@@ -19,6 +19,7 @@ namespace cluster {
   class ClusterParamsAlgBase;
 }
 
+#include "larpandora/LArPandoraEventBuilding/LArPandoraPID/LArPandoraPIDData/PandoraPIDResult.h"
 #include "larpandora/LArPandoraInterface/ILArPandora.h"
 #include "larpandora/LArPandoraInterface/LArPandoraHelper.h"
 
@@ -56,10 +57,14 @@ namespace lar_pandora {
     typedef std::unique_ptr<std::vector<anab::T0>> T0Collection;
     typedef std::unique_ptr<std::vector<larpandoraobj::PFParticleMetadata>>
       PFParticleMetadataCollection;
+    typedef std::unique_ptr<std::vector<pandorapid::PandoraPIDResult>> 
+      HitPIDCollection;
     typedef std::unique_ptr<std::vector<recob::Slice>> SliceCollection;
 
     typedef std::unique_ptr<art::Assns<recob::PFParticle, larpandoraobj::PFParticleMetadata>>
       PFParticleToMetadataCollection;
+    typedef std::unique_ptr<art::Assns<recob::Hit, pandorapid::PandoraPIDResult>>
+      HitToHitPIDCollection;
     typedef std::unique_ptr<art::Assns<recob::PFParticle, recob::SpacePoint>>
       PFParticleToSpacePointCollection;
     typedef std::unique_ptr<art::Assns<recob::PFParticle, recob::Cluster>>
@@ -93,6 +98,8 @@ namespace lar_pandora {
       bool m_shouldRunStitching;                 ///<
       bool
         m_shouldProduceSlices; ///< Whether to produce output slices e.g. may not want to do this if only (re)processing single slices
+      bool
+        m_shouldProduceHitPIDs; ///< Whether to produce hit-level PID results i.e. read out hit-level ML scores from within Pandora        
       bool
         m_shouldProduceAllOutcomes; ///< If all outcomes should be produced in separate collections (choose false if you only require the consolidated output)
       std::string m_allOutcomesInstanceLabel; ///< The label for the instance producing all outcomes
@@ -218,6 +225,25 @@ namespace lar_pandora {
      */
     static pandora::ClusterList CollectClusters(const pandora::PfoVector& pfoVector,
                                                 IdToIdVectorMap& pfoToClustersMap);
+
+    /**
+     *  @brief  Collect a sorted list of all 2D CaloHits contained in the input pfo list
+     *          Order is guaranteed provided pfoVector is ordered
+     *
+     *  @param  pfoVector the input list of pfos
+     *
+     *  @return the list of clusters collected
+     */                                                
+    static pandora::CaloHitList Collect2DHits(const pandora::PfoVector& pfoVector);
+
+    /**
+     *  @brief  Collect a sorted list of all 2D CaloHits contained in the input pfo
+     *          
+     *  @param  pPfo the input pfo
+     *  @param  caloHits the output 2D CaloHits belonging to the pfo
+     */
+    static void Collect2DHits(const pandora::ParticleFlowObject* const pPfo,
+                              pandora::CaloHitVector& caloHits);
 
     /**
      *  @brief  Collect a sorted vector of all 3D hits in the input pfo
@@ -386,6 +412,23 @@ namespace lar_pandora {
                                       const pandora::PfoVector& pfoVector,
                                       PFParticleMetadataCollection& outputParticleMetadata,
                                       PFParticleToMetadataCollection& outputParticlesToMetadata);
+
+    /**
+     *  @brief  Build hit-level PID objects from a list of input 2D hits
+     *
+     *  @param  event the art event
+     *  @param  instanceLabel the label for the collections to be produced
+     *  @param  twoDHits the input list of 2D hits
+     *  @param  pandoraHitToArtHitMap the input mapping from pandora hits to ART hits
+     *  @param  outputHitPIDs the output vector of hit-level PID objects
+     *  @param  HitToHitPIDCollection the output associations between recob::Hits and pandorapid::PandoraPIDResults
+     */                                      
+    static void BuildHitPIDs(const art::Event& event,
+                              const std::string& instanceLabel,
+                              const pandora::CaloHitList &twoDHits,
+                              const CaloHitToArtHitMap &pandoraHitToArtHitMap, 
+                              HitPIDCollection &outputHitPIDs,
+                              HitToHitPIDCollection &outputHitsToHitPID);                                 
 
     /**
      *  @brief  Build slices - collections of hits which each describe a single particle hierarchy
@@ -588,6 +631,21 @@ namespace lar_pandora {
                                std::unique_ptr<art::Assns<A, B>>& association);
 
     /**
+     *  @brief  Add an association between objects, one specified by the art::Ptr and the other by the id
+     *
+     *  @param  event the ART event
+     *  @param  pA the art::Ptr to an object of type A
+     *  @param  idB the id of an object of type B to associate to the first object
+     *  @param  association the output association to update
+     */                               
+    template <typename A, typename B>
+    static void AddAssociation(const art::Event& event,
+                               const std::string& instanceLabel,
+                               const art::Ptr<A>& pA,
+                               const size_t idB,
+                               std::unique_ptr<art::Assns<A, B>>& association);                             
+
+    /**
      *  @brief  Add associations between input objects
      *
      *  @param  event the ART event
@@ -663,6 +721,21 @@ namespace lar_pandora {
     art::Ptr<B> pB(makePtrB(idB));
 
     association->addSingle(pA, pB);
+  }
+
+  //------------------------------------------------------------------------------------------------------------------------------------------
+
+  template <typename A, typename B>
+  inline void LArPandoraOutput::AddAssociation(const art::Event& event,
+                                               const std::string& instanceLabel,
+                                               const art::Ptr<A>& pA,
+                                               const size_t idB,
+                                               std::unique_ptr<art::Assns<A, B>>& association)
+  {
+      const art::PtrMaker<B> makePtrB(event, instanceLabel);
+      art::Ptr<B> pB(makePtrB(idB));
+
+      association->addSingle(pA, pB);
   }
 
   //------------------------------------------------------------------------------------------------------------------------------------------

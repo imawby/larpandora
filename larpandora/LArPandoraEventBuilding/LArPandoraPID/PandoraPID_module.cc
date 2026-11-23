@@ -50,7 +50,6 @@ PandoraPID::PandoraPID(fhicl::ParameterSet const& pset) :
     produces<art::Assns<recob::PFParticle, PandoraPIDResult, void>>();
 }
 
-
 //------------------------------------------------------------------------------------------------------------------------------------------
 
 void PandoraPID::produce(art::Event& evt)
@@ -62,10 +61,19 @@ void PandoraPID::produce(art::Event& evt)
     for (const art::Ptr<recob::PFParticle> pfp : pfps)
     {
         ivysaurus::IvysaurusEvaluator::IvysaurusScores ivyScores = m_ivysaurusEvaluator.IvysaurusUseEvaluate(evt, pfp);
+        const float total = ivyScores.m_muonScore + ivyScores.m_protonScore + ivyScores.m_pionScore + ivyScores.m_electronScore + ivyScores.m_michelDRScore + ivyScores.m_photonScore;
+        const float trackScore = (ivyScores.m_muonScore + ivyScores.m_protonScore + ivyScores.m_pionScore) / total;
+        const float showerScore = (ivyScores.m_electronScore + ivyScores.m_michelDRScore + ivyScores.m_photonScore) / total;
 
         PandoraPIDResult pandoraPIDResult;
-        pandoraPIDResult.SetIvysaurusScores(ivyScores.m_muonScore, ivyScores.m_protonScore, ivyScores.m_pionScore,
-            ivyScores.m_electronScore, ivyScores.m_michelDRScore, ivyScores.m_photonScore);  
+        pandoraPIDResult.AddPIDScore(ParticleType::MUON, ivyScores.m_muonScore);
+        pandoraPIDResult.AddPIDScore(ParticleType::PROTON, ivyScores.m_protonScore);
+        pandoraPIDResult.AddPIDScore(ParticleType::PION, ivyScores.m_pionScore);
+        pandoraPIDResult.AddPIDScore(ParticleType::ELECTRON, ivyScores.m_electronScore);
+        pandoraPIDResult.AddPIDScore(ParticleType::MICHELDR, ivyScores.m_michelDRScore);
+        pandoraPIDResult.AddPIDScore(ParticleType::PHOTON, ivyScores.m_photonScore);
+        pandoraPIDResult.AddPIDScore(ParticleType::TRACK, trackScore);
+        pandoraPIDResult.AddPIDScore(ParticleType::SHOWER, showerScore);
 
         pandoraPIDResults->push_back(pandoraPIDResult);
         util::CreateAssn(evt, *pandoraPIDResults, pfp, *pfpAssns);

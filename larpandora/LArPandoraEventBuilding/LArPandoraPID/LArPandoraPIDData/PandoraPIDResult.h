@@ -20,6 +20,13 @@ enum ParticleType {
     ELECTRON,
     MICHELDR,
     PHOTON,
+    DIFFUSE,
+    MIP,
+    HIP,
+    EM_TRACK,
+    EM_SHOWER,
+    TRACK,
+    SHOWER,
     END
 };
 
@@ -46,34 +53,31 @@ public:
     std::pair<ParticleType, float> GetPredictedParticleType(const ParticleTypeScores &pidScores) const;
 
     /**
-     *  @brief  Get the Ivysaurus PID ParticleType->score map
+     *  @brief Get the ParticleType -> score map
      *
-     *  @return the Ivysaurus PID ParticleType->score map
-     */     
-    const ParticleTypeScores& GetIvysaurusScores() const;
-    
+     *  @return the ParticleType -> score map
+     */    
+    const ParticleTypeScores& GetPIDScores() const;
+
     /**
-     *  @brief  Set Ivysaurus PID scores
+     *  @brief Add a PID score for a given ParticleType to the ParticleType -> score map
      *
-     *  @param  muonScore the muon score
-     *  @param  protonScore the proton score
-     *  @param  pionScore the pion score
-     *  @param  electronScore the electron score
-     *  @param  michelDRScore the michel/DR score     
-     *  @param  photonScore the photon score     
-     */     
-    void SetIvysaurusScores(const float muonScore, const float protonScore, const float pionScore,
-        const float electronScore, const float michelDRScore, const float photonScore);
+     *  @param particleType the particle type from the ParticleType enum
+     *  @param score the score to add
+     *
+     *  @return whether the score could be added
+     */    
+    bool AddPIDScore(const ParticleType particleType, const float score);
 
 private:    
-    ParticleTypeScores m_ivysaurusScores; ///< The ParticleType->score map for the Ivysaurus PID
+    ParticleTypeScores m_pidScores; ///< The ParticleType->score map for the pandora-based PIDs
 };
 
 //------------------------------------------------------------------------------------------------------------------------------------------
     
-inline const ParticleTypeScores& PandoraPIDResult::GetIvysaurusScores() const
+inline const ParticleTypeScores& PandoraPIDResult::GetPIDScores() const
 {
-    return m_ivysaurusScores;
+    return m_pidScores;
 }
 
 } // namespace pandorapid

@@ -22,6 +22,7 @@ cet_make_library(LIBRARY_NAME_VAR lib_target
   LIBRARIES
   PUBLIC
   larpandora::LArPandora
+  larpandora::LArPandoraEventBuilding_LArPandoraPID_LArPandoraPIDData
   larpandora::GeometryComponents
   larpandoracontent::LArPandoraContent
   lardata::AssociationUtil

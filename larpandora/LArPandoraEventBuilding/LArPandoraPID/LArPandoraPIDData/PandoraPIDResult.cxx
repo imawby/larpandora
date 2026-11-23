@@ -5,11 +5,6 @@ namespace pandorapid
     
 PandoraPIDResult::PandoraPIDResult()
 {
-    for (int i = 0; i < static_cast<int>(ParticleType::END); ++i)
-    {
-        auto particleType = static_cast<ParticleType>(i);
-        m_ivysaurusScores.emplace(particleType, -1.f);
-    }
 }    
 
 //------------------------------------------------------------------------------------------------------------------------------------------
@@ -20,8 +15,14 @@ std::pair<ParticleType, float> PandoraPIDResult::GetPredictedParticleType(const 
     
     for (const auto &entry : pidScores)
     {
-        if ((entry.second > prediction.second) &&
-            (std::fabs(entry.second - prediction.second) > std::numeric_limits<float>::epsilon()))              
+        const ParticleType particleType = entry.first;
+        const float score = entry.second;
+
+        if (particleType == ParticleType::TRACK || particleType == ParticleType::SHOWER)
+            continue;
+
+        if ((score > prediction.second) &&
+            (std::fabs(score - prediction.second) > std::numeric_limits<float>::epsilon()))              
         {
             prediction = entry;
         }
@@ -30,17 +31,16 @@ std::pair<ParticleType, float> PandoraPIDResult::GetPredictedParticleType(const 
     return prediction;
 }
 
-//------------------------------------------------------------------------------------------------------------------------------------------    
+//------------------------------------------------------------------------------------------------------------------------------------------
 
-void PandoraPIDResult::SetIvysaurusScores(const float muonScore, const float protonScore, const float pionScore,
-    const float electronScore, const float michelDRScore, const float photonScore)
+bool PandoraPIDResult::AddPIDScore(const ParticleType particleType, const float score)
 {
-    m_ivysaurusScores[ParticleType::MUON] = muonScore;
-    m_ivysaurusScores[ParticleType::PROTON] = protonScore;
-    m_ivysaurusScores[ParticleType::PION] = pionScore;
-    m_ivysaurusScores[ParticleType::ELECTRON] = electronScore;
-    m_ivysaurusScores[ParticleType::MICHELDR] = michelDRScore;
-    m_ivysaurusScores[ParticleType::PHOTON] = photonScore;       
+    if (m_pidScores.find(particleType) != m_pidScores.end())
+        return false;
+
+    m_pidScores[particleType] = score;
+    
+    return true;
 }
     
 } //namespace pandorapid
